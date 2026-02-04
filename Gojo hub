@@ -1,0 +1,636 @@
+--[[
+	Gojo Hub - Steal A Brainrot Script
+	Por: Adrynbr & Ectors
+	Discord: https://discord.gg/xWTfcBTx
+]]
+
+-- ========== AC BYPASS INICIAL ==========
+do
+    local a,b,c,d,e,f,g = game,debug,getgc,getgenv,hookfunction,hookmetamethod,table
+    local h = a:GetService("Players").LocalPlayer
+    
+    -- Hook de funÃ§Ãµes suspeitas
+    local j={}
+    for _,k in ipairs(c(true)) do
+        if type(k)=="function" then
+            local i=b.getinfo(k)
+            if i and i.name then
+                local n=i.name:lower()
+                if n:find("speed") or n:find("flag") or n:find("kick") or n:find("tele") or n:find("ant") then
+                    j[#j+1]=k
+                end
+            end
+        end
+    end
+    for _,v in ipairs(j) do
+        f(v,function() return nil end)
+    end
+
+    -- ProteÃ§Ã£o contra Kick/BreakJoints
+    local old; old = g(hookmetamethod)(a,"__namecall",function(self,...)
+        local m = getnamecallmethod()
+        if m=="Kick" or m=="kick" or m=="BreakJoints" then
+            return wait(9e9)
+        end
+        local args={...}
+        if typeof(args[1])=="table" then
+            for i,x in pairs(args[1]) do args[1][i]=nil end
+        end
+        return old(self,...)
+    end)
+
+    h.Kick = function() return nil end
+
+    -- ProteÃ§Ã£o de propriedades do personagem
+    local mt = getrawmetatable(a)
+    setreadonly(mt,false)
+    local _new = mt.__newindex
+    mt.__newindex = function(s,i,v)
+        if s==h and (i=="WalkSpeed" or i=="JumpPower" or i=="HipHeight") then
+            return
+        end
+        return _new(s,i,v)
+    end
+    setreadonly(mt,true)
+
+    -- Spoof de propriedades
+    local spoof = {WalkSpeed=16,JumpPower=50,HipHeight=2}
+    for k,v in pairs(spoof) do
+        local r = h.Character and h.Character:FindFirstChildOfClass("Humanoid")
+        if r then
+            f(r[k],function() return v end)
+        end
+    end
+    
+    print("âœ… AC Bypass ativado com sucesso")
+end
+
+-- ðŸ”µ Carregar a biblioteca da interface
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xspeedHub0/Zlhub/main/a.lua"))()
+
+-- ðŸ”µ Cores baseadas no perfil do Discord (tons roxos/azuis)
+local themeColors = {
+    primary = Color3.fromRGB(88, 101, 242),    -- Discord Blurple
+    secondary = Color3.fromRGB(114, 137, 218), -- Discord Light Blurple
+    background = Color3.fromRGB(30, 31, 34),   -- Discord Dark
+    text = Color3.fromRGB(220, 221, 222),      -- Discord Text
+    accent = Color3.fromRGB(255, 115, 140)     -- Acento rosa para contraste
+}
+
+-- ðŸ”µ Criar janela principal com logo personalizada
+local logoUrl = "https://cdn.discordapp.com/attachments/1440389813667758100/1468344953510822030/deac4af67087ceabf223a6d15f883d3c.jpg"
+local window = Library:Window({
+    Title = "Gojo Hub",
+    Icon = logoUrl,
+    Color = themeColors.primary,
+    Size = UDim2.new(0, 500, 0, 450)
+})
+
+-- ðŸ”µ Aplicar tema personalizado Ã  biblioteca
+if Library.SetTheme then
+    Library.SetTheme({
+        Main = themeColors.primary,
+        Background = themeColors.background,
+        Text = themeColors.text,
+        Secondary = themeColors.secondary,
+        Accent = themeColors.accent
+    })
+end
+
+-- ðŸ”µ Converter todos os toggles em interruptores estilo iOS com tema personalizado
+local function styleToggle(toggleObj)
+    local button = toggleObj.Frame.Toggle
+
+    button.BackgroundColor3 = themeColors.background
+    button.UIStroke.Color = themeColors.secondary
+    button:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+
+    local circle = button:FindFirstChild("Circle")
+    if circle then
+        circle:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+    end
+
+    -- AnimaÃ§Ã£o LIGADO / DESLIGADO
+    toggleObj:SetCallback(function(state)
+        if state then
+            game.TweenService:Create(button, TweenInfo.new(0.2), {
+                BackgroundColor3 = themeColors.primary
+            }):Play()
+
+            game.TweenService:Create(circle, TweenInfo.new(0.2), {
+                Position = UDim2.new(1, -18, 0.5, -10)
+            }):Play()
+        else
+            game.TweenService:Create(button, TweenInfo.new(0.2), {
+                BackgroundColor3 = themeColors.background
+            }):Play()
+
+            game.TweenService:Create(circle, TweenInfo.new(0.2), {
+                Position = UDim2.new(0, 8, 0.5, -10)
+            }):Play()
+        end
+    end)
+end
+
+-- Aplicar estilo automaticamente a cada toggle que vocÃª criar
+Library.OnToggleCreated = styleToggle
+
+-- Criar abas com Ã­cones
+local mainTab = window:Tab({"Steal", "rbxassetid://0"})
+local movementTab = window:Tab({"Movement", "rbxassetid://0"})
+local visualTab = window:Tab({"Visual", "rbxassetid://0"})
+local serverTab = window:Tab({"Server", "rbxassetid://0"})
+local creditsTab = window:Tab({"CrÃ©ditos", "rbxassetid://0"})
+
+-- ServiÃ§os do jogo
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+
+-- Verificar se estamos no jogo correto
+if game.PlaceId ~= 109983668079237 then
+    warn("Este script sÃ³ funciona em Steal A Brainrot")
+    return
+end
+
+-- Detectar ambiente
+local isMobile = UserInputService.TouchEnabled
+
+-- VariÃ¡veis de estado para funÃ§Ãµes
+local functionStates = {
+    Fly = false,
+    FlyToAnimal = false,
+    Desync = false,
+    AutoLazer = false,
+    WebSlinger = false,
+    PlotESP = false,
+    AntiNegative = false,
+    InfiniteJump = false,
+    PlayerESP = false,
+    SentryResizer = false,
+    Xray = false,
+    BestAnimalEsp = false,
+    SpeedBoost = false,
+    ThirdFloor = false,
+    jumpBoost = false,
+    FlyToBase = false,
+    boogieFloat = false,
+    ServerHop = false,
+    ForcedIdle = false,
+    AntiRagdoll = false
+}
+
+-- VariÃ¡veis globais para funÃ§Ãµes
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local root = character:WaitForChild("HumanoidRootPart")
+local Camera = Workspace.CurrentCamera
+
+-- ConfiguraÃ§Ã£o
+local CONFIG = {
+    FLY_SPEED = 100,
+    FLY_REMOTE_DELAY = 0.1,
+    HOOK_TOOL_NAME = "Grapple Hook",
+    BOOST_SPEED = 27,
+    STEALING_THRESHOLD = 40.5
+}
+
+local displayTexts = {
+    Fly = "Voar",
+    boogieFloat = "3Âº Andar",
+    WebSlinger = "Teia",
+    AutoLazer = "Laser"
+}
+
+-- VariÃ¡veis para Anti-Ragdoll
+local antiRagdollEnabled = false
+local antiRagdollConnections = {}
+local humanoidWatchConnection = nil
+local ragdollActive = false
+local ragdollTimer = nil
+
+-- VariÃ¡veis para Forced Idle
+local IDLE_ASSET = "rbxassetid://181525546" -- AnimaÃ§Ã£o elegante por padrÃ£o
+local forcedIdleEnabled = false
+local currentIdleTrack = nil
+local characterAddedConnection = nil
+
+-- ConfiguraÃ§Ã£o JumpBoost e FlyToBase
+local NORMAL_GRAV = 196.2
+local REDUCED_GRAV = 40
+local NORMAL_JUMP = 50
+local BOOST_JUMP = 35
+local BOOST_SPEED = 22
+
+-- ConfiguraÃ§Ã£o FlyToBase
+local FLY_GRAV = 20
+local FLY_JUMP = 7
+local FLY_STOPDIST = 7
+local FLY_XZ_SPEED = 22
+local FLY_Y_BASE = -1.0
+local FLY_Y_MAX = -2.2
+local FLY_TIME_STEP = 1.5
+
+-- VariÃ¡veis de funÃ§Ãµes
+local LocalFlying = false
+local FlyingToAnimal = false
+local flyToggle = false
+local autoLazerEnabled = false
+local autoLazerThread = nil
+local infiniteJumpEnabled = false
+local jumpRequestConnection = nil
+local plotESPEnabled = false
+local playerESPEnabled = false
+local activeESPs = {}
+local espObjects = {}
+local sentryResizerEnabled = false
+local xrayEnabled = false
+local antiNegativeEnabled = false
+local SpeedBoostEnabled = false
+local gravityLow = false
+local sourceActive = false
+local spoofedGravity = NORMAL_GRAV
+local flyActive = false
+local flyConn, flyAtt, flyLV
+local flyCharRemovingConn, destTouchedConn, destPartRef
+local flyRestoreOldGravity, flyRestoreOldJumpPower
+
+-- VariÃ¡veis Boogie Float
+local carpetActive = false
+local liftForce = nil
+local platformPart = nil
+local carpetConnection = nil
+
+-- ========== SISTEMA DE VOO ==========
+local LvName = "flyLinearVelocity"
+local AoName = "flyAlignOrientation"
+local controlModule = require(player.PlayerScripts.PlayerModule.ControlModule)
+
+local cooldownEvent = ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Net"):WaitForChild("RE/Tools/Cooldown")
+local useItemEvent = ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Net"):WaitForChild("RE/UseItem")
+
+local function fireRemotes()
+    cooldownEvent:FireServer("\006\001\bB\006\001\bB")
+    useItemEvent:FireServer(0.4773959477742513)
+end
+
+local function startFlying()
+    if LocalFlying then return end
+    LocalFlying = true
+
+    local LV = Instance.new("LinearVelocity", root)
+    local AO = Instance.new("AlignOrientation", root)
+
+    LV.MaxForce = math.huge
+    AO.MaxTorque = math.huge
+    AO.Mode = Enum.OrientationAlignmentMode.OneAttachment
+
+    LV.Attachment0 = root.RootAttachment
+    AO.Attachment0 = root.RootAttachment
+
+    LV.Name = LvName
+    AO.Name = AoName
+
+    humanoid.PlatformStand = true
+end
+
+local function stopFlying()
+    if not LocalFlying then return end
+    LocalFlying = false
+    FlyingToAnimal = false
+
+    local LV = root:FindFirstChild(LvName)
+    local AO = root:FindFirstChild(AoName)
+
+    humanoid.PlatformStand = false
+
+    if LV then LV:Destroy() end
+    if AO then AO:Destroy() end
+    
+    local tool = character:FindFirstChild(CONFIG.HOOK_TOOL_NAME)
+    if tool then tool.Parent = player.Backpack end
+end
+
+local function toggleHookFly()
+    flyToggle = not flyToggle
+    if flyToggle then
+        local tool = player.Backpack:FindFirstChild(CONFIG.HOOK_TOOL_NAME)
+        if tool then tool.Parent = character end
+        startFlying()
+        task.spawn(function()
+            while flyToggle do
+                fireRemotes()
+                task.wait(CONFIG.FLY_REMOTE_DELAY)
+            end
+        end)
+    else
+        stopFlying()
+        local tool = character:FindFirstChild(CONFIG.HOOK_TOOL_NAME)
+        if tool then tool.Parent = player.Backpack end
+    end
+end
+
+-- ========== FUNÃ‡Ã•ES BOOGIE BOMB FLOAT ==========
+local function equipAndFireBoogieBomb()
+    local char = player.Character
+    local backpack = player:FindFirstChild("Backpack")
+    if not char or not backpack then return false end
+
+    local toolName = "Boogie Bomb"
+    local tool = char:FindFirstChild(toolName) or backpack:FindFirstChild(toolName)
+
+    -- Comprar se nÃ£o tiver
+    if not tool then
+        local requestBuy = ReplicatedStorage:FindFirstChild("Packages")
+            and ReplicatedStorage.Packages:FindFirstChild("Net")
+            and ReplicatedStorage.Packages.Net:FindFirstChild("RF/CoinsShopService/RequestBuy")
+
+        if requestBuy then
+            pcall(function() requestBuy:InvokeServer(toolName) end)
+            for i = 1, 10 do
+                task.wait(0.25)
+                tool = backpack:FindFirstChild(toolName)
+                if tool then break end
+            end
+        end
+    end
+
+    -- Equipar
+    if tool and tool.Parent == backpack then
+        tool.Parent = char
+        task.wait(0.1)
+    end
+
+    -- Usar
+    local fireEvent = ReplicatedStorage:FindFirstChild("Packages")
+        and ReplicatedStorage.Packages:FindFirstChild("Net")
+        and ReplicatedStorage.Packages.Net:FindFirstChild("RE/UseItem")
+    if tool and tool.Parent == char and fireEvent then
+        pcall(function() fireEvent:FireServer() end)
+    end
+
+    return true
+end
+
+local function createPlatform()
+    local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    if platformPart then platformPart:Destroy() end
+
+    platformPart = Instance.new("Part")
+    platformPart.Size = Vector3.new(6, 1, 6)
+    platformPart.Anchored = true
+    platformPart.Transparency = 0.3
+    platformPart.Color = Color3.fromRGB(0, 0, 0)
+    platformPart.Material = Enum.Material.Glass
+    platformPart.Name = "BoogiePlatform"
+    platformPart.CanCollide = true
+    platformPart.Parent = workspace
+    platformPart.CFrame = hrp.CFrame * CFrame.new(0, -3.5, 0)
+end
+
+local function createLiftForce()
+    local char = player.Character
+    if not char then return end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    if liftForce then liftForce:Destroy() end
+    liftForce = Instance.new("BodyPosition")
+    liftForce.MaxForce = Vector3.new(0, math.huge, 0)
+    liftForce.P = 3500
+    liftForce.D = 400
+    liftForce.Position = hrp.Position
+    liftForce.Parent = hrp
+end
+
+local function startLift(targetOffset)
+    local char = player.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp or not liftForce then return end
+
+    local startY = hrp.Position.Y
+    local targetY = startY + targetOffset
+    local currentY = startY
+
+    task.spawn(function()
+        while carpetActive and currentY < targetY do
+            currentY = math.min(currentY + 0.25, targetY)
+            liftForce.Position = Vector3.new(hrp.Position.X, currentY, hrp.Position.Z)
+
+            if platformPart then
+                platformPart.CFrame = CFrame.new(hrp.Position.X, currentY - 3.5, hrp.Position.Z)
+            end
+            local bomb = workspace:FindFirstChild("Handle")
+            if bomb then
+                bomb.CFrame = CFrame.new(hrp.Position.X, currentY - 3.5, hrp.Position.Z)
+            end
+
+            task.wait(0.02)
+        end
+
+        while carpetActive do
+            liftForce.Position = Vector3.new(hrp.Position.X, targetY, hrp.Position.Z)
+            if platformPart then
+                platformPart.CFrame = CFrame.new(hrp.Position.X, targetY - 3.5, hrp.Position.Z)
+            end
+            local bomb = workspace:FindFirstChild("Handle")
+            if bomb then
+                bomb.CFrame = CFrame.new(hrp.Position.X, targetY - 3.5, hrp.Position.Z)
+            end
+            task.wait(0.05)
+        end
+    end)
+end
+
+local function stopLift()
+    if liftForce then liftForce:Destroy() liftForce = nil end
+    if platformPart then platformPart:Destroy() platformPart = nil end
+end
+
+local function startCarpet()
+    if carpetActive then return end
+    carpetActive = true
+
+    equipAndFireBoogieBomb()
+    createPlatform()
+    createLiftForce()
+    startLift(10)
+
+    carpetConnection = RunService.RenderStepped:Connect(function()
+        local char = player.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not char or not hrp then return end
+
+        if liftForce then
+            liftForce.Position = Vector3.new(hrp.Position.X, liftForce.Position.Y, hrp.Position.Z)
+        end
+
+        if platformPart then
+            platformPart.CFrame = CFrame.new(hrp.Position.X, liftForce.Position.Y - 3.5, hrp.Position.Z)
+        end
+        local bomb = workspace:FindFirstChild("Handle")
+        if bomb then
+            bomb.CFrame = CFrame.new(hrp.Position.X, liftForce.Position.Y - 3.5, hrp.Position.Z)
+        end
+    end)
+end
+
+local function stopCarpet()
+    carpetActive = false
+    if carpetConnection then carpetConnection:Disconnect() carpetConnection = nil end
+    stopLift()
+end
+
+-- ========== VOAR PARA MELHOR ANIMAL ==========
+local function flyToBestAnimal()
+    local success, result = pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/LeyendaZero/zl/main/goto.lua"))()
+    end)
+    
+    if success then
+        print("âœ… Script de voo para o Brainrot carregado com sucesso")
+    else
+        warn("âŒ Erro ao carregar script de voo: " .. tostring(result))
+    end
+end
+
+-- ========== AUTO LAZER ==========
+local blacklistNames = {"szymonyut"}
+local blacklist = {}
+for _, name in ipairs(blacklistNames) do
+    blacklist[string.lower(name)] = true
+end
+
+local function getLazerRemote()
+    local remote = nil
+    pcall(function()
+        if ReplicatedStorage:FindFirstChild("Packages") and ReplicatedStorage.Packages:FindFirstChild("Net") then
+            remote = ReplicatedStorage.Packages.Net:FindFirstChild("RE/UseItem") or ReplicatedStorage.Packages.Net:FindFirstChild("RE"):FindFirstChild("UseItem")
+        end
+        if not remote then
+            remote = ReplicatedStorage:FindFirstChild("RE/UseItem") or ReplicatedStorage:FindFirstChild("UseItem")
+        end
+    end)
+    return remote
+end
+
+local function isValidTarget(targetPlayer)
+    if not targetPlayer or not targetPlayer.Character or targetPlayer == player then return false end
+    local name = targetPlayer.Name and string.lower(targetPlayer.Name) or ""
+    if blacklist[name] then return false end
+    local hrp = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+    local targetHumanoid = targetPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if not hrp or not targetHumanoid then return false end
+    if targetHumanoid.Health <= 0 then return false end
+    return true
+end
+
+local function findNearestAllowed()
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return nil end
+    local myPos = player.Character.HumanoidRootPart.Position
+    local nearest = nil
+    local nearestDist = math.huge
+    for _, pl in ipairs(Players:GetPlayers()) do
+        if isValidTarget(pl) then
+            local targetHRP = pl.Character:FindFirstChild("HumanoidRootPart")
+            if targetHRP then
+                local d = (Vector3.new(targetHRP.Position.X, 0, targetHRP.Position.Z) - Vector3.new(myPos.X, 0, myPos.Z)).Magnitude
+                if d < nearestDist then
+                    nearestDist = d
+                    nearest = pl
+                end
+            end
+        end
+    end
+    return nearest
+end
+
+local function safeFire(targetPlayer)
+    if not targetPlayer or not targetPlayer.Character then return end
+    local targetHRP = targetPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not targetHRP then return end
+    local remote = getLazerRemote()
+    local args = {
+        [1] = targetHRP.Position,
+        [2] = targetHRP
+    }
+    if remote and remote.FireServer then
+        pcall(function()
+            remote:FireServer(unpack(args))
+        end)
+    end
+end
+
+local function autoEquipLaserCape()
+    local backpack = player:WaitForChild("Backpack")
+    local char = player.Character
+    
+    local laserCape = backpack:FindFirstChild("Laser Cape")
+    
+    if laserCape and char then
+        laserCape.Parent = char
+        task.wait(0.1)
+    end
+    
+    return laserCape ~= nil
+end
+
+local function autoLazerWorker()
+    while autoLazerEnabled do
+        autoEquipLaserCape()
+        
+        local target = findNearestAllowed()
+        if target then
+            safeFire(target)
+        end
+        local t0 = tick()
+        while tick() - t0 < 0.6 do
+            if not autoLazerEnabled then break end
+            RunService.Heartbeat:Wait()
+        end
+    end
+end
+
+local function toggleAutoLazer()
+    autoLazerEnabled = not autoLazerEnabled
+    
+    if autoLazerEnabled then
+        autoEquipLaserCape()
+        autoLazerThread = task.spawn(autoLazerWorker)
+    else
+        if autoLazerThread then
+            task.cancel(autoLazerThread)
+            autoLazerThread = nil
+        end
+    end
+end
+
+-- ========== FUNÃ‡Ã•ES DE ANIMAÃ‡ÃƒO FORÃ‡ADA (SEM ANIMAÃ‡Ã•ES) ==========
+local function setupForcedIdle(char)
+    if not forcedIdleEnabled then return end
+    
+    local humanoid = char:WaitForChild("Humanoid", 5)
+    local animate = char:WaitForChild("Animate", 5)
+    
+    if not humanoid or not animate then return end
+
+    -- Parar animaÃ§Ã£o atual se existir
+    if currentIdleTrack then
+        currentIdleTrack:Stop()
+        currentIdleTrack = nil
+    end
+
+    -- Limpar outras animaÃ§Ãµes
+    for _, desc in ipairs(animate:GetDescendants()) do
+        if desc:IsA("Animation") then
+            local nameLower = desc.Name:lower()
+            if not string.find(nameLower, "idle") then
+                desc.Ani
